@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} {{ cfg.singular }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-7">
+  <h1 class="h3 mb-3">{{ 'Edit' if editing else 'Add' }} {{ cfg.singular|lower }}</h1>
+
+  {% if warnings %}
+  <div class="alert alert-warning">
+    <h2 class="h6"><i class="bi bi-exclamation-triangle"></i> Allergy conflict</h2>
+    <ul class="mb-0">
+      {% for w in warnings %}
+      <li>The patient is allergic to <strong>{{ w.substance }}</strong> ({{ w.severity }}{% if w.reaction %}, {{ w.reaction }}{% endif %})
+        and you chose <strong>{{ w.medication }}</strong>.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <form class="card card-body" method="post"
+        action="{{ action or (url_for('table_edit', key=key, **pk) if editing else url_for('table_new', key=key)) }}">
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    {% for fld in cfg.fields %}
+      {% set val = values.get(fld.name, '') %}
+      {% set locked = editing and fld.key %}
+      <div class="mb-3">
+        {% if fld.type == 'bool' %}
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="{{ fld.name }}" name="{{ fld.name }}"
+                   {% if val in (true, 'on', 'True', 'true') %}checked{% endif %}>
+            <label class="form-check-label" for="{{ fld.name }}">{{ fld.label }}</label>
+          </div>
+        {% else %}
+          <label class="form-label" for="{{ fld.name }}">{{ fld.label }}{% if fld.required and not locked %} <span class="text-danger">*</span>{% endif %}</label>
+          {% if fld.type in ('select', 'fk') %}
+            <select class="form-select" id="{{ fld.name }}" name="{{ fld.name }}" {% if fld.required %}required{% endif %} {% if locked %}disabled{% endif %}>
+              <option value="">Choose...</option>
+              {% for v, lab in opts[fld.name] %}
+                <option value="{{ v }}" {% if val|string == v|string %}selected{% endif %}>{{ lab }}</option>
+              {% endfor %}
+            </select>
+          {% elif fld.type == 'textarea' %}
+            <textarea class="form-control" id="{{ fld.name }}" name="{{ fld.name }}" rows="3">{{ val or '' }}</textarea>
+          {% elif fld.type == 'password' %}
+            <input class="form-control" type="password" id="{{ fld.name }}" name="{{ fld.name }}" autocomplete="new-password"
+                   placeholder="{{ 'Leave blank to keep the current password' if editing else 'Stored only as a hash' }}" {% if not editing %}required{% endif %}>
+          {% else %}
+            <input class="form-control" id="{{ fld.name }}" name="{{ fld.name }}" value="{{ val if val is not none else '' }}"
+                   type="{{ {'date':'date','datetime':'datetime-local','int':'number','email':'email'}.get(fld.type, 'text') }}"
+                   {% if fld.type == 'int' %}min="0"{% endif %} {% if fld.maxlength %}maxlength="{{ fld.maxlength }}"{% endif %}
+                   {% if fld.required and not locked %}required{% endif %} {% if locked %}readonly{% endif %}>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    {% if warnings %}
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="override" name="override">
+      <label class="form-check-label text-danger" for="override">I reviewed the allergy and want to prescribe anyway</label>
+    </div>
+    {% endif %}
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary"><i class="bi bi-check-lg"></i> {{ 'Save changes' if editing else 'Add ' ~ cfg.singular|lower }}</button>
+      <a class="btn btn-outline-secondary" href="{{ next or url_for('table_list', key=key) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% macro cell(col, value) -%}
+  {%- if value is none -%}<span class="text-muted">-</span>
+  {%- elif value is sameas true -%}<span class="badge text-bg-success">Yes</span>
+  {%- elif value is sameas false -%}<span class="badge text-bg-secondary">No</span>
+  {%- elif col in ('status', 'flag', 'severity') -%}<span class="badge badge-{{ value|lower }}">{{ value }}</span>
+  {%- else -%}{{ value }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro row_actions(key, cfg, row, next='') -%}
+  {%- set pkargs = {} -%}{%- for k in cfg.pk -%}{%- set _ = pkargs.update({k: row[k]}) -%}{%- endfor -%}
+  <div class="d-flex gap-1 justify-content-end">
+    {% if cfg.detail %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for(cfg.detail, **{cfg.detail_arg: row[cfg.pk[0]]}) }}" title="Open"><i class="bi bi-eye"></i></a>{% endif %}
+    {% if key == 'grants' and not row.revoked_on %}
+    <form method="post" action="{{ url_for('grant_revoke', gid=row.grant_id) }}">
+      <input type="hidden" name="next" value="{{ next or request.full_path }}">
+      <button class="btn btn-sm btn-outline-warning" title="Revoke"><i class="bi bi-slash-circle"></i> Revoke</button></form>
+    {% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('table_edit', key=key, next=next or request.full_path, **pkargs) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+    <form method="post" action="{{ url_for('table_delete', key=key, **pkargs) }}" onsubmit="return confirm('Delete this {{ cfg.singular|lower }}? This cannot be undone.');">
+      <input type="hidden" name="next" value="{{ next or request.full_path }}">
+      <button class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+  </div>
+{%- endmacro %}

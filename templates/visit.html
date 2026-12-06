@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cell %}
+{% block title %}Visit #{{ v.encounter_id }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Visit #{{ v.encounter_id }}</h1>
+  <span class="badge text-bg-light border">{{ v.encounter_type }}</span>
+  <div class="ms-auto d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('table_edit', key='encounters', encounter_id=v.encounter_id, next=request.path) }}"><i class="bi bi-pencil"></i> Edit visit</a>
+    <form method="post" action="{{ url_for('encounter_delete', eid=v.encounter_id) }}"
+          onsubmit="return confirm('Delete visit #{{ v.encounter_id }}? Its diagnoses, prescriptions and lab results will be deleted too.');">
+      <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete visit</button></form>
+  </div>
+</div>
+
+<div class="card card-body mb-3">
+  <div class="row">
+    <div class="col-md-3"><div class="text-muted small">Patient</div><a href="{{ url_for('patient_detail', pid=v.patient_id) }}">{{ v.patient }}</a></div>
+    <div class="col-md-3"><div class="text-muted small">Provider</div><a href="{{ url_for('provider_detail', prid=v.provider_id) }}">{{ v.provider }}</a> <span class="small text-muted">{{ v.specialty }}</span></div>
+    <div class="col-md-3"><div class="text-muted small">Facility</div>{{ v.facility }}</div>
+    <div class="col-md-3"><div class="text-muted small">Date</div>{{ v.encounter_date.strftime('%Y-%m-%d %H:%M') }}</div>
+  </div>
+  <div class="row mt-2">
+    <div class="col-md-6"><div class="text-muted small">Reason for visit</div>{{ v.reason_for_visit or '-' }}</div>
+    <div class="col-md-6"><div class="text-muted small">Notes</div>{{ v.notes or '-' }}</div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-header"><strong>Diagnoses (ICD-10-CM)</strong></div>
+      <ul class="list-group list-group-flush">
+        {% for d in dx %}
+        <li class="list-group-item d-flex align-items-center gap-2">
+          <code>{{ d.icd_code }}</code> {{ d.description }}
+          {% if d.is_primary %}<span class="badge text-bg-primary">Primary</span>{% endif %}
+          <div class="ms-auto d-flex gap-1">
+            {% if not d.is_primary %}
+            <form method="post" action="{{ url_for('encounter_primary_dx', eid=v.encounter_id, code=d.icd_code) }}">
+              <button class="btn btn-sm btn-outline-primary py-0" title="Make primary">Make primary</button></form>{% endif %}
+            <form method="post" action="{{ url_for('encounter_delete_dx', eid=v.encounter_id, code=d.icd_code) }}">
+              <button class="btn btn-sm btn-outline-danger py-0" title="Remove"><i class="bi bi-x"></i></button></form>
+          </div>
+        </li>
+        {% else %}<li class="list-group-item text-muted">No diagnoses yet</li>{% endfor %}
+      </ul>
+      <form class="card-body border-top" method="post" action="{{ url_for('encounter_add_dx', eid=v.encounter_id) }}">
+        <div class="input-group input-group-sm">
+          <select class="form-select" name="icd_code" required>
+            {% for c in codes %}<option value="{{ c.icd_code }}">{{ c.icd_code }} {{ c.description }}</option>{% endfor %}
+          </select>
+          <div class="input-group-text"><input class="form-check-input mt-0 me-1" type="checkbox" name="is_primary"> Primary</div>
+          <button class="btn btn-outline-primary">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-xl-7">
+    <div class="card mb-3">
+      <div class="card-header d-flex"><strong>Prescriptions</strong>
+        <a class="ms-auto small" href="{{ url_for('prescription_new', encounter_id=v.encounter_id) }}">+ Prescribe</a></div>
+      <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Medication</th><th>RxNorm</th><th>Dosage</th><th>Frequency</th><th>Start</th><th>End</th><th>Refills</th><th></th></tr></thead>
+        <tbody>
+        {% for r in rx %}
+          <tr><td>{{ r.name }} {{ r.strength or '' }}</td><td>{{ r.rxnorm_code }}</td><td>{{ r.dosage }}</td><td>{{ r.frequency }}</td>
+            <td>{{ r.start_date }}</td><td>{{ cell('', r.end_date) }}</td><td>{{ r.refills_remaining }}</td>
+            <td><a class="btn btn-sm btn-outline-secondary py-0" href="{{ url_for('table_edit', key='prescriptions', prescription_id=r.prescription_id, next=request.path) }}"><i class="bi bi-pencil"></i></a></td></tr>
+        {% else %}<tr><td colspan="8" class="text-muted">None</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-header d-flex"><strong>Lab results</strong>
+        <a class="ms-auto small" href="{{ url_for('table_new', key='labs', encounter_id=v.encounter_id) }}">+ Add result</a></div>
+      <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Test</th><th>Result</th><th>Range</th><th>Flag</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+        {% for l in labs %}
+          <tr><td>{{ l.test_name }}</td><td>{{ l.result_value }} {{ l.unit or '' }}</td><td>{{ l.reference_range or '' }}</td>
+            <td>{{ cell('flag', l.flag) }}</td><td>{{ l.result_date }}</td>
+            <td><a class="btn btn-sm btn-outline-secondary py-0" href="{{ url_for('table_edit', key='labs', lab_result_id=l.lab_result_id, next=request.path) }}"><i class="bi bi-pencil"></i></a></td></tr>
+        {% else %}<tr><td colspan="6" class="text-muted">None</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

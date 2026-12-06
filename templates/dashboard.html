@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cell %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Dashboard</h1>
+
+<div class="row g-3 mb-4">
+  {% for label, value, icon, link in [
+      ('Active patients', counts.active_patients, 'people', url_for('table_list', key='patients', active='true')),
+      ('Providers', counts.providers, 'person-badge', url_for('table_list', key='providers')),
+      ('Visits recorded', counts.visits, 'calendar2-check', url_for('table_list', key='encounters')),
+      ('Active access grants', counts.active_grants, 'shield-check', url_for('table_list', key='grants', status='Active')),
+      ('Current prescriptions', counts.current_rx, 'capsule', url_for('table_list', key='prescriptions', current='true')),
+      ('Abnormal lab results', counts.abnormal_labs, 'exclamation-triangle', url_for('table_list', key='labs'))] %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <a class="card stat-card text-decoration-none h-100" href="{{ link }}">
+      <div class="card-body">
+        <div class="text-muted small"><i class="bi bi-{{ icon }}"></i> {{ label }}</div>
+        <div class="display-6 fw-semibold">{{ value }}</div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <div class="card h-100">
+      <div class="card-header d-flex"><strong>Most recent visits</strong>
+        <a class="ms-auto small" href="{{ url_for('table_list', key='encounters') }}">All visits</a></div>
+      <table class="table table-sm table-hover mb-0 align-middle">
+        <thead><tr><th>Date</th><th>Patient</th><th>Provider</th><th>Type</th><th>Primary diagnosis</th></tr></thead>
+        <tbody>
+        {% for r in recent %}
+          <tr onclick="location='{{ url_for('encounter_detail', eid=r.encounter_id) }}'" class="clickable">
+            <td>{{ r.visit_time }}</td><td>{{ r.patient }}</td><td>{{ r.provider }}</td>
+            <td>{{ r.encounter_type }}</td><td class="small">{{ cell('', r.primary_diagnosis) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card mb-3">
+      <div class="card-header"><strong>Lab results that need attention</strong></div>
+      <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Patient</th><th>Test</th><th>Result</th><th>Flag</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for r in critical %}
+          <tr><td><a href="{{ url_for('patient_detail', pid=r.patient_id) }}">{{ r.patient }}</a></td>
+            <td>{{ r.test_name }}</td><td>{{ r.result_value }} {{ r.unit or '' }}</td>
+            <td>{{ cell('flag', r.flag) }}</td><td>{{ r.result_date }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-header"><strong>Access grants expiring soonest</strong></div>
+      <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Patient</th><th>Provider</th><th>Scope</th><th>Expires</th></tr></thead>
+        <tbody>
+        {% for r in expiring %}
+          <tr><td><a href="{{ url_for('patient_detail', pid=r.patient_id) }}">{{ r.patient }}</a></td>
+            <td>{{ r.provider }}</td><td>{{ r.access_scope }}</td><td>{{ r.expires_on }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

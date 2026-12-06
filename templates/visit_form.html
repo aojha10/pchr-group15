@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Record a visit{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-8">
+  <h1 class="h3 mb-1">Record a visit</h1>
+  <p class="text-muted">The visit is saved only if the patient has an active Full or Visits access grant for the chosen provider.</p>
+  <form class="card card-body" method="post" action="{{ url_for('encounter_new') }}">
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label">Patient <span class="text-danger">*</span></label>
+        <select class="form-select" name="patient_id" required><option value="">Choose...</option>
+          {% for v, l in patients %}<option value="{{ v }}" {% if values.patient_id|string == v|string %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Provider <span class="text-danger">*</span></label>
+        <select class="form-select" name="provider_id" required><option value="">Choose...</option>
+          {% for v, l in providers %}<option value="{{ v }}" {% if values.provider_id|string == v|string %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-6"><label class="form-label">Facility <span class="text-danger">*</span></label>
+        <select class="form-select" name="facility_id" required><option value="">Choose...</option>
+          {% for v, l in facilities %}<option value="{{ v }}" {% if values.facility_id|string == v|string %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label class="form-label">Date and time <span class="text-danger">*</span></label>
+        <input class="form-control" type="datetime-local" name="encounter_date" value="{{ values.encounter_date }}" required></div>
+      <div class="col-md-3"><label class="form-label">Type <span class="text-danger">*</span></label>
+        <select class="form-select" name="encounter_type" required>
+          {% for t in types %}<option {% if values.encounter_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="col-12"><label class="form-label">Reason for visit</label>
+        <input class="form-control" name="reason_for_visit" value="{{ values.reason_for_visit or '' }}"></div>
+      <div class="col-12"><label class="form-label">Notes</label>
+        <textarea class="form-control" name="notes" rows="2">{{ values.notes or '' }}</textarea></div>
+      <div class="col-md-8"><label class="form-label">Diagnoses (hold Cmd/Ctrl to pick several)</label>
+        <select class="form-select" name="dx" multiple size="7">
+          {% for c in codes %}<option value="{{ c.icd_code }}" {% if c.icd_code in dx_selected %}selected{% endif %}>{{ c.icd_code }}  {{ c.description }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><label class="form-label">Primary diagnosis</label>
+        <select class="form-select" name="primary_dx"><option value="">First one selected</option>
+          {% for c in codes %}<option value="{{ c.icd_code }}" {% if values.primary_dx == c.icd_code %}selected{% endif %}>{{ c.icd_code }}</option>{% endfor %}</select>
+        <div class="form-text">Only one diagnosis per visit can be primary.</div></div>
+    </div>
+    <div class="mt-3 d-flex gap-2">
+      <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Save visit</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('table_list', key='encounters') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+</div>
+{% endblock %}

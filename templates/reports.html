@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Summary reports</h1>
+<div class="row g-3">
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header"><strong>Visits by provider</strong></div>
+      <table class="table table-sm mb-0 wrap">
+        <thead><tr><th>Provider</th><th>Specialty</th><th class="text-end">Visits</th><th class="text-end">Patients</th><th>Last visit</th></tr></thead>
+        <tbody>{% for r in by_provider %}<tr><td>{{ r.provider }}</td><td>{{ r.specialty }}</td>
+          <td class="text-end">{{ r.visits }}</td><td class="text-end">{{ r.patients }}</td><td>{{ r.last_visit or '-' }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="card mb-3">
+      <div class="card-header"><strong>Most common diagnoses</strong> <span class="text-muted small">(excluding routine checkups)</span></div>
+      <table class="table table-sm mb-0 wrap">
+        <thead><tr><th>Code</th><th>Description</th><th class="text-end">Times recorded</th><th class="text-end">Patients</th></tr></thead>
+        <tbody>{% for r in top_dx %}<tr><td><code>{{ r.icd_code }}</code></td><td>{{ r.description }}</td>
+          <td class="text-end">{{ r.times_recorded }}</td><td class="text-end">{{ r.patients }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-header"><strong>Most prescribed medications</strong></div>
+      <table class="table table-sm mb-0 wrap">
+        <thead><tr><th>Medication</th><th class="text-end">Prescriptions</th><th class="text-end">Still current</th></tr></thead>
+        <tbody>{% for r in top_meds %}<tr><td>{{ r.name }} {{ r.strength or '' }}</td>
+          <td class="text-end">{{ r.prescriptions }}</td><td class="text-end">{{ r.current }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><strong>Visits per month</strong></div>
+      <div class="card-body">
+        {% set peak = by_month|map(attribute='visits')|max %}
+        {% for r in by_month %}
+        <div class="d-flex align-items-center mb-1 small">
+          <div style="width:70px">{{ r.month }}</div>
+          <div class="progress flex-grow-1" style="height:16px">
+            <div class="progress-bar" style="width: {{ (r.visits / peak * 100)|round }}%">{{ r.visits }}</div>
+          </div>
+          <div class="ms-2 text-muted" style="width:90px">{{ r.urgent }} urgent</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cell %}
+{% block title %}{{ p.first_name }} {{ p.last_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{{ p.first_name }} {{ p.last_name }}</h1>
+  {% if p.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Deactivated</span>{% endif %}
+  <span class="text-muted ms-2">Patient #{{ p.patient_id }} &middot; born {{ p.date_of_birth }} &middot; {{ p.sex }} &middot; {{ p.email }}{% if p.phone %} &middot; {{ p.phone }}{% endif %}</span>
+  <div class="ms-auto d-flex gap-2">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('table_edit', key='patients', patient_id=p.patient_id, next=request.path) }}"><i class="bi bi-pencil"></i> Edit profile</a>
+    <form method="post" action="{{ url_for('patient_set_active', pid=p.patient_id) }}">
+      <input type="hidden" name="active" value="{{ 'false' if p.is_active else 'true' }}">
+      <button class="btn btn-sm {{ 'btn-outline-danger' if p.is_active else 'btn-outline-success' }}">
+        {{ 'Deactivate account' if p.is_active else 'Reactivate account' }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header d-flex align-items-center"><strong>Visit timeline</strong>
+        <span class="badge text-bg-light border ms-2">{{ timeline|length }} visits</span>
+        <a class="btn btn-sm btn-primary ms-auto" href="{{ url_for('encounter_new', patient_id=p.patient_id) }}"><i class="bi bi-plus-lg"></i> Record a visit</a></div>
+      <form class="card-body border-bottom py-2" method="get">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-2"><label class="form-label small mb-0">Provider</label>
+            <select class="form-select form-select-sm" name="provider"><option value="">All</option>
+              {% for v, l in providers %}<option value="{{ v }}" {% if flt.provider == v|string %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+          <div class="col-md-2"><label class="form-label small mb-0">Type</label>
+            <select class="form-select form-select-sm" name="type"><option value="">All</option>
+              {% for t in types %}<option {% if flt.type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+          <div class="col-md-2"><label class="form-label small mb-0">Diagnosis</label>
+            <input class="form-control form-control-sm" name="dx" value="{{ flt.dx }}" placeholder="code or word"></div>
+          <div class="col-md-2"><label class="form-label small mb-0">Medication</label>
+            <input class="form-control form-control-sm" name="med" value="{{ flt.med }}" placeholder="e.g. metformin"></div>
+          <div class="col-md-2"><label class="form-label small mb-0">From</label>
+            <input class="form-control form-control-sm" type="date" name="from" value="{{ flt['from'] }}"></div>
+          <div class="col-md-2"><label class="form-label small mb-0">To</label>
+            <input class="form-control form-control-sm" type="date" name="to" value="{{ flt.to }}"></div>
+          <div class="col-12"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-funnel"></i> Filter timeline</button>
+            <a class="btn btn-sm btn-link" href="{{ request.path }}">Clear</a></div>
+        </div>
+      </form>
+      <ul class="list-group list-group-flush timeline">
+        {% for v in timeline %}
+        <li class="list-group-item">
+          <div class="d-flex">
+            <div><a class="fw-semibold" href="{{ url_for('encounter_detail', eid=v.encounter_id) }}">{{ v.encounter_date.strftime('%b %d, %Y') }}</a>
+              <span class="badge text-bg-light border">{{ v.encounter_type }}</span>
+              {% if v.abnormal %}<span class="badge badge-high">{{ v.abnormal }} abnormal lab{{ 's' if v.abnormal > 1 }}</span>{% endif %}</div>
+            <div class="ms-auto small text-muted">Visit #{{ v.encounter_id }}</div>
+          </div>
+          <div class="small">{{ v.provider }} ({{ v.specialty }}) at {{ v.facility }}{% if v.reason_for_visit %} &middot; {{ v.reason_for_visit }}{% endif %}</div>
+          {% if v.diagnoses %}<div class="small"><i class="bi bi-clipboard2-pulse"></i> {{ v.diagnoses }}</div>{% endif %}
+          {% if v.medications %}<div class="small"><i class="bi bi-capsule"></i> {{ v.medications }}</div>{% endif %}
+        </li>
+        {% else %}
+        <li class="list-group-item text-muted">No visits match these filters.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card mb-3">
+      <div class="card-header d-flex"><strong>Allergies</strong>
+        <a class="ms-auto small" href="{{ url_for('table_new', key='allergies', patient_id=p.patient_id) }}">+ Add</a></div>
+      <ul class="list-group list-group-flush">
+        {% for a in allergies %}
+        <li class="list-group-item d-flex align-items-center">
+          <div><strong>{{ a.substance }}</strong> <span class="text-muted small">{{ a.reaction or '' }}</span></div>
+          <span class="ms-auto">{{ cell('severity', a.severity) }}</span></li>
+        {% else %}<li class="list-group-item text-muted">No known allergies</li>{% endfor %}
+      </ul>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header d-flex"><strong>Who can see this record</strong>
+        <a class="ms-auto small" href="{{ url_for('table_new', key='grants', patient_id=p.patient_id) }}">+ Grant access</a></div>
+      <ul class="list-group list-group-flush">
+        {% for g in grants %}
+        <li class="list-group-item">
+          <div class="d-flex align-items-center">
+            <div><strong>{{ g.provider }}</strong> <span class="text-muted small">{{ g.specialty }}</span></div>
+            <span class="ms-auto">{{ cell('status', g.status) }}</span></div>
+          <div class="small text-muted d-flex align-items-center">{{ g.access_scope }} &middot; {{ g.granted_on }} to {{ g.expires_on }}
+            {% if g.revoked_on %} &middot; revoked {{ g.revoked_on }}{% endif %}
+            {% if not g.revoked_on %}
+            <form class="ms-auto" method="post" action="{{ url_for('grant_revoke', gid=g.grant_id) }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button class="btn btn-sm btn-outline-warning py-0">Revoke</button></form>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><strong>Current medications</strong></div>
+      <ul class="list-group list-group-flush">
+        {% for m in meds %}
+        <li class="list-group-item"><strong>{{ m.name }}</strong> {{ m.strength or '' }}
+          <div class="small text-muted">{{ m.dosage }}, {{ m.frequency }} &middot; since {{ m.start_date }}</div></li>
+        {% else %}<li class="list-group-item text-muted">None</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
