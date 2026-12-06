@@ -1,0 +1,6 @@
+SEX = ["Female", "Male", "Other"]
+FACILITY_TYPES = ["Clinic", "Hospital", "Lab"]
+ENCOUNTER_TYPES = ["Checkup", "Follow-up", "Urgent", "Telehealth"]
+SCOPES = ["Full", "Visits", "Medications", "Labs"]
+FLAGS = ["Normal", "High", "Low", "Critical"]
+SEVERITIES = ["Mild", "Moderate", "Severe"]
